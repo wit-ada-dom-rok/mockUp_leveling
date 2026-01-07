@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="pl">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Profile - Mockup Leveling Visuals</title>
+    <style>
+        :root {
+            --bar-height: 23.5px;
+            --skew: -6deg;
+            --gap: 30px;
+            /* odstęp pionowy między dodatkowymi belkami */
+
+            /* Czasy/easing */
+            --fill-dur: 900ms;
+            --fill-ease: cubic-bezier(.2, .7, .2, 1);
+
+            /* Bazowa belka */
+            --base-initial: .5;
+            /* 50% w spoczynku dla pierwszej belki */
+            --base-hover-delay: 0ms;
+            /* na wejściu: brak opóźnienia wypełnienia */
+
+            /* Kolejność na WYJŚCIU (off-hover): najpierw chowają się extra,
+         potem wraca skew, a NA KOŃCU wraca wypełnienie bazowej */
+            --skew-return-delay: 200ms;
+            /* opóźnienie powrotu skew po schowaniu extra */
+            --fill-return-extra: 150ms;
+            /* dodatkowe opóźnienie dla wypełnienia po skew */
+            --fill-return-delay: calc(var(--skew-return-delay) + var(--fill-return-extra));
+        }
+
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+            margin: 24px;
+            color: #111;
+        }
+
+        h2,
+        p {
+            margin: 0;
+        }
+
+        .profileData_container {
+            position: relative;
+            width: 100%;
+            max-width: 696px;
+            display: flex;
+            gap: 16px;
+            cursor: pointer;
+        }
+
+        .profileData_image {
+            width: 178px;
+            aspect-ratio: 1 / 1;
+            object-fit: cover;
+            transform: skewY(-7deg);
+            background: #e5e7eb;
+        }
+
+        .profileData_data--container {
+            width: 100%;
+        }
+
+        .profileData_data--nameAndPoints {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .profileData_data--name {
+            font-size: 32px;
+            font-weight: bold;
+        }
+
+        .profileData_data--points {
+            font-size: 32px;
+        }
+
+        .profileData_data--level {
+            font-size: 16px;
+        }
+
+        .profileData_data--pointsToNextLevel {
+            font-size: 16px;
+            position: absolute;
+            right: 0;
+            bottom: 0;
+            transition: opacity .3s;
+        }
+
+        .profileData_data--progressBars_container {
+            position: relative;
+        }
+
+        /* === Wspólne tło belki === */
+        .progressBar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            height: var(--bar-height);
+            width: 100%;
+            background-color: #B2C3F4;
+            margin-top: 32px;
+            transform: skewY(var(--skew));
+            position: relative;
+            transition: transform .3s ease, margin-top .3s ease;
+            overflow: hidden;
+        }
+
+        /* === Wypełnienie – transition na bazie (działa w obie strony) === */
+        .progressBar::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            transform-origin: left center;
+            will-change: transform;
+        }
+
+        /* Kolory wypełnień (możesz dostosować) */
+        .progressBar.base::before {
+            background: linear-gradient(90deg, #0036DC, #2563eb);
+        }
+
+        .progressBar.extra::before {
+            background: linear-gradient(90deg, #0ea5e9, #22c55e);
+        }
+
+        .progressBar.extra[data-i="2"]::before {
+            background: linear-gradient(90deg, #f59e0b, #ef4444);
+        }
+
+        .progressBar.extra[data-i="3"]::before {
+            background: linear-gradient(90deg, #84cc16, #06b6d4);
+        }
+
+        /* === Bazowa belka ===
+       - w spoczynku: 50%, z opóźnionym powrotem wypełnienia
+       - na hover: prostuje się od razu (bez delay), a wypełnienie idzie do docelowego % */
+        .progressBar.base {
+            transition-delay: var(--skew-return-delay);
+            /* off-hover: wróci po schowaniu extra */
+        }
+
+        .progressBar.base::before {
+            transform: scaleX(var(--initial, var(--base-initial)));
+            transition: transform var(--fill-dur) var(--fill-ease) var(--fill-return-delay);
+        }
+
+        .profileData_container:hover .progressBar.base {
+            transform: skewY(0deg);
+            margin-top: 10px;
+            transition-delay: 0ms;
+            /* on-hover: natychmiast prostuj */
+        }
+
+        .profileData_container:hover .progressBar.base::before {
+            transform: scaleX(calc(var(--progress) / 100));
+            transition-delay: var(--base-hover-delay);
+        }
+
+        /* === Dodatkowe belki ===
+       - na wejściu (hover): pokazują się z opóźnieniem var(--delay), potem się wypełniają
+       - na wyjściu (off-hover): chowają się od razu (bez delay) */
+        .progressBar.extra {
+            opacity: 0;
+            position: absolute;
+            top: 0;
+            left: 0;
+            transform: skewY(0deg);
+            margin-top: 0;
+            /* off-hover: chowaj natychmiast */
+            transition:
+                opacity .2s ease 0ms,
+                top .2s ease 0ms;
+        }
+
+        .progressBar.extra::before {
+            transform: scaleX(0);
+            /* off-hover: powrót wypełnienia natychmiast (bez dodatkowego oczekiwania) */
+            transition: transform var(--fill-dur) var(--fill-ease) 0ms;
+        }
+
+        /* on-hover: pokaż z opóźnieniem (wyjeżdżanie), a potem wypełnij po tym samym delay */
+        .profileData_container:hover .progressBar.extra {
+            opacity: 1;
+            top: var(--offset);
+            /* np. 30px, 60px, ... */
+            transition-delay: var(--delay);
+            /* pokaż dopiero po var(--delay) */
+        }
+
+        .profileData_container:hover .progressBar.extra::before {
+            transform: scaleX(calc(var(--progress) / 100));
+            transition-delay: var(--delay);
+            /* wypełnij dopiero po pokazaniu */
+        }
+
+        /* Ukryj tekst przy hover */
+        .profileData_container:hover .profileData_data--pointsToNextLevel {
+            opacity: 0;
+        }
+
+        /* Etykieta (opcjonalnie – zostawiłem jak w Twoim kodzie) */
+        .bar-label {
+            opacity: 0;
+            margin: 0 10px;
+            inset: 0 8px auto 8px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: 100%;
+            font-size: 12px;
+            color: #fff;
+            font-weight: bold;
+            pointer-events: none;
+            transition: 0.2s all;
+        }
+
+        .profileData_container:hover .bar-label {
+            z-index: 1;
+            opacity: 1;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .progressBar {
+                transition: none;
+            }
+
+            .progressBar::before {
+                transition: none;
+            }
+
+            .progressBar.base::before {
+                transform: scaleX(calc(var(--progress) / 100));
+            }
+
+            .progressBar.extra {
+                transition: none;
+                opacity: 1;
+                top: var(--offset);
+            }
+
+            .progressBar.extra::before {
+                transform: scaleX(calc(var(--progress) / 100));
+            }
+        }
+        @media screen and (max-width: 650px){
+            .profileData_data--name{
+                font-size: 22px;
+            }
+            .profileData_data--points{
+                font-size: 12px;
+            }
+            .profileData_data--level, .profileData_data--pointsToNextLevel{
+                font-size: 12px;
+            }
+            .profileData_image{
+                width: 148px;
+            }
+            .profileData_data--nameAndPoints{
+                margin-bottom: 0;
+            }
+        }
+        @media screen and (max-width: 451px){
+            .profileData_data--name{
+                font-size: 18px;
+            }
+            .profileData_data--points{
+                font-size: 12px;
+            }
+            .profileData_data--level{
+                font-size: 12px;
+            }
+            .profileData_image{
+                width: 33%;
+            }
+            
+            .progressBar{
+                margin-top: 10px;
+                
+            }
+             :root {
+                --bar-height: 15.5px;
+                
+             }
+
+            .progressBar.extra[data-i="2"] {
+                top: 22px !important;
+            }
+
+            .progressBar.extra[data-i="3"] {
+                top: 44px !important;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="profileData_container">
+        <img class="profileData_image"
+            src="https://images.unsplash.com/photo-1548142813-c348350df52b?w=400&h=400&fit=crop" alt="Profile photo" />
+
+        <div class="profileData_data--container">
+            <div class="profileData_data--nameAndPoints">
+                <h2 class="profileData_data--name">Ratko Urošević</h2>
+                <span class="profileData_data--points">(150 points)</span>
+            </div>
+
+            <span class="profileData_data--level">EXPLORER</span>
+
+            <div class="profileData_data--progressBars_container" id="bars">
+                <!-- Pierwsza belka w DOM od razu (widoczna) -->
+                <div class="progressBar base" id="base-bar">
+                    <span class="bar-label"></span>
+                </div>
+                <!-- Dodatkowe belki będą tu wstrzykiwane przez JS -->
+            </div>
+
+            <span class="profileData_data--pointsToNextLevel">X courses to next level</span>
+        </div>
+    </div>
+
+    <script>
+        // === Dane wejściowe (Twój obiekt) ===
+        const levelsData = {
+            "Adventurer": {
+                "Courses Assigned": "32",
+                "Courses Accomplished": "28",
+                "Courses in progress": "0",
+                "Completion Rate": "87.5%",
+                "Badges Achieved": "18",
+                "Badges to be Achieved": "3"
+            },
+            "Explorer": {
+                "Courses Assigned": "10",
+                "Courses Accomplished": "9",
+                "Courses in progress": "0",
+                "Completion Rate": "90%",
+                "Badges Achieved": "0",
+                "Badges to be Achieved": "-"
+            },
+            "Legend": {
+                "Courses Assigned": "14",
+                "Courses Accomplished": "8",
+                "Courses in progress": "0",
+                "Completion Rate": "90%",
+                "Badges Achieved": "0",
+                "Badges to be Achieved": "-"
+            },
+        };
+
+        // === Ustawienia dla opóźnień pokazania/wypełnienia dodatkowych belek ===
+        const baseDelayMs = 200;   // pierwsza dodatkowa belka
+        const delayStepMs = 400;   // kolejne belki rosną o +400ms (zgodnie z Twoim kodem)
+
+        // Pomocnicze: policz % z accomplished/assigned, clamp 0..100
+        function calcPercent(item) {
+            const a = Number(item["Courses Accomplished"] ?? 0);
+            const assigned = Number(item["Courses Assigned"] ?? 0);
+            if (!isFinite(a) || !isFinite(assigned) || assigned <= 0) return 0;
+            const p = (a / assigned) * 100;
+            return Math.max(0, Math.min(100, p));
+        }
+
+        // Zbuduj belki na podstawie danych
+        function buildBars(data) {
+            const container = document.getElementById('bars');
+            const baseBar = document.getElementById('base-bar');
+            const labelBase = baseBar.querySelector('.bar-label');
+
+            const completedCourses = document.createElement('span');
+
+
+            // wyczyść poprzednie dodatkowe belki
+            [...container.querySelectorAll('.progressBar.extra')].forEach(el => el.remove());
+
+            const keys = Object.keys(data);
+            if (keys.length === 0) {
+                baseBar.style.setProperty('--initial', .5);
+                baseBar.style.setProperty('--progress', 50);
+                labelBase.textContent = '—';
+                return;
+            }
+
+            // Pierwszy obiekt = bazowa belka (widoczna od razu, start 50%)
+            const firstKey = keys[0];
+            const firstPercent = calcPercent(data[firstKey]);
+            baseBar.style.setProperty('--initial', .5);                        // 50% w spoczynku
+            baseBar.style.setProperty('--progress', String(firstPercent));     // docelowy % na hover
+            labelBase.textContent = `${firstKey}`;
+            completedCourses.className = 'bar-label';
+            completedCourses.textContent = `${levelsData[firstKey]["Courses Accomplished"]} / ${levelsData[firstKey]["Courses Assigned"]}`;
+            
+            labelBase.after(completedCourses)
+
+            // Dodatkowe belki (na hover)
+            for (let i = 1; i < keys.length; i++) {
+                const key = keys[i];
+                const progress = calcPercent(data[key]);
+
+                // Utwórz element belki
+                const bar = document.createElement('div');
+                bar.className = 'progressBar extra';
+                bar.dataset.i = String(i + 1); // do różnicowania kolorów (opcjonalnie)
+
+                // Wylicz offset pionowy i delay
+                const offsetPx = i * parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--gap') || 30);
+                const delay = (baseDelayMs + (i - 1) * delayStepMs) + 'ms';
+
+                bar.style.setProperty('--offset', offsetPx + 'px');
+                bar.style.setProperty('--delay', delay);
+                bar.style.setProperty('--progress', String(progress));
+
+                // Etykieta
+                const label = document.createElement('span');
+                const courses = document.createElement('span');
+                label.className = 'bar-label';
+                label.textContent = `${key}`;
+                courses.className = 'bar-label';
+                courses.textContent = `${levelsData[key]["Courses Accomplished"]} / ${levelsData[key]["Courses Assigned"]}`;
+                bar.appendChild(label);
+                bar.appendChild(courses);
+
+                container.appendChild(bar);
+            }
+        }
+
+        // Inicjalizacja
+        buildBars(levelsData);
+    </script>
+</body>
+
+
+</html>
